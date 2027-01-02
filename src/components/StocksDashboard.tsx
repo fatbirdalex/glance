@@ -402,11 +402,8 @@ export function StocksDashboard(props: StocksDashboardProps) {
     rangeHigh = maxP;
   }
 
-  // Partition watchlist into rows of 5 (4 rows x 5 cards = 20 symbols)
-  var quoteRows: StockQuote[][] = [];
-  for (var r = 0; r < quotes.length && quoteRows.length < 4; r += 5) {
-    quoteRows.push(quotes.slice(r, r + 5));
-  }
+  // Alex v2: six holdings in ONE equal-width row (no hero chart)
+  var quoteRows: StockQuote[][] = quotes.length > 0 ? [quotes] : [];
 
   // Resolve hero marketCap (either from hero payload or matching cached watchlist quote)
   var heroMarketCap = hero && hero.marketCap && hero.marketCap > 0 ? hero.marketCap : 0;
@@ -433,176 +430,7 @@ export function StocksDashboard(props: StocksDashboardProps) {
       </div>
 
       <div class="dashboard-content stocks-content">
-        {hero ? (
-          <div class="stocks-hero-stage">
-            <section class="stocks-hero-top">
-              {props.controls ? (
-                <div class="hero-top-center">{props.controls}</div>
-              ) : null}
-
-              <div class="stocks-hero-left">
-                <div class="hero-location-row">
-                  <span
-                    class={
-                      isStale
-                        ? 'status-dot status-dot-stale'
-                        : marketInfo && marketInfo.isOpen
-                          ? 'status-dot'
-                          : 'status-dot status-dot-closed'
-                    }
-                  />
-                  <span class="hero-location-label">
-                    {marketInfo ? marketInfo.label : 'Markets'}
-                  </span>
-                  {hero.marketTime ? (
-                    <span class="stocks-updated-tag">
-                      · {formatMarketTimestamp(hero.marketTime, props.timeFormat)}
-                    </span>
-                  ) : null}
-                  {hero.exchange ? (
-                    <span class="stocks-exchange-tag">
-                      {formatExchangeName(hero.exchange)}
-                    </span>
-                  ) : null}
-                  {earningsBadge ? (
-                    <span
-                      class={
-                        earningsBadge.isSoon
-                          ? 'stocks-earnings-tag stocks-earnings-soon'
-                          : 'stocks-earnings-tag'
-                      }
-                    >
-                      {earningsBadge.label}
-                    </span>
-                  ) : null}
-                </div>
-
-                <div class="stocks-title-row">
-                  <StockLogo symbol={hero.symbol} label={hero.label} size="hero" />
-                  <span class="stocks-hero-ticker">{hero.label}</span>
-                  {hero.label !== hero.symbol ? (
-                    <span class="stocks-hero-symbol-sub">{hero.symbol}</span>
-                  ) : null}
-                </div>
-                <div class="stocks-hero-name">{hero.name}</div>
-              </div>
-
-              <div class="stocks-hero-right">
-                <div class="stocks-hero-price">
-                  {formatHeroValue(displayPrice, hero.format, hero.currency)}
-                </div>
-                <div
-                  class={
-                    props.cardMetric === 'mcap' && !scrubPoint
-                      ? 'stocks-hero-change stocks-neutral'
-                      : isDisplayPositive
-                        ? 'stocks-hero-change stocks-up'
-                        : 'stocks-hero-change stocks-down'
-                  }
-                >
-                  {props.cardMetric === 'mcap' && !scrubPoint ? (
-                    <span>{formatMarketCap(heroMarketCap)}</span>
-                  ) : props.cardMetric === 'abs' ? (
-                    <span>{formatStockDelta(displayChange, hero.format)}</span>
-                  ) : (
-                    <span>{formatStockPct(displayChangePct)}</span>
-                  )}
-                  <span class="stocks-hero-range-tag">
-                    {scrubPoint
-                      ? formatChartTooltipTime(scrubPoint.t, hero.range, props.timeFormat)
-                      : props.cardMetric === 'mcap'
-                        ? 'MKT CAP'
-                        : hero.range.toUpperCase()}
-                  </span>
-                </div>
-                <div class="stocks-hero-meta">
-                  {rangeHigh > 0 && rangeLow > 0 ? (
-                    <span>
-                      {hero.range.toUpperCase()} Low{' '}
-                      <span class="stocks-meta-val">
-                        {formatStockValue(rangeLow, hero.format)}
-                      </span>
-                      <span class="hero-meta-sep">·</span>
-                      High{' '}
-                      <span class="stocks-meta-val">
-                        {formatStockValue(rangeHigh, hero.format)}
-                      </span>
-                    </span>
-                  ) : null}
-                  {heroMarketCap > 0 && props.cardMetric !== 'mcap' ? (
-                    <span>
-                      {rangeHigh > 0 && rangeLow > 0 ? (
-                        <span class="hero-meta-sep">·</span>
-                      ) : null}
-                      Cap{' '}
-                      <span class="stocks-meta-val">
-                        {formatMarketCap(heroMarketCap)}
-                      </span>
-                    </span>
-                  ) : null}
-                  {hero.extendedPrice && hero.extendedPrice > 0 && hero.extendedLabel ? (
-                    <span
-                      class={
-                        (hero.extendedChange || 0) >= 0
-                          ? 'stocks-ext-pill stocks-ext-up'
-                          : 'stocks-ext-pill stocks-ext-down'
-                      }
-                    >
-                      {hero.extendedLabel === 'AH'
-                        ? 'After Hours'
-                        : hero.extendedLabel === 'PM'
-                          ? 'Pre-Market'
-                          : hero.extendedLabel}{' '}
-                      {formatHeroValue(hero.extendedPrice, hero.format, hero.currency)}{' '}
-                      ({formatStockPct(hero.extendedChangePct || 0)})
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </section>
-
-            <section class="stocks-chart-card">
-              <div class="stocks-range-bar" role="tablist" aria-label="Chart timeframe">
-                {STOCK_RANGES.map(function (opt) {
-                  var active = opt.id === selectedRange;
-                  return (
-                    <button
-                      type="button"
-                      role="tab"
-                      key={opt.id}
-                      aria-selected={active}
-                      class={
-                        active
-                          ? 'range-btn range-btn-active'
-                          : 'range-btn'
-                      }
-                      onClick={function () {
-                        handleSelectRange(opt.id);
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <StockChart
-                points={hero.points}
-                baseline={hero.baseline}
-                format={hero.format}
-                range={hero.range}
-                timeFormat={props.timeFormat}
-                isPositive={isPositive}
-                isLoading={isChartLoading}
-                sessionStart={hero.sessionStart}
-                regularStart={hero.regularStart}
-                regularEnd={hero.regularEnd}
-                sessionEnd={hero.sessionEnd}
-                onScrub={setScrubPoint}
-              />
-            </section>
-          </div>
-        ) : (
+        {quotes.length === 0 ? (
           <div class="boot-state">
             {props.controls ? (
               <div class="hero-top-center stocks-boot-controls">{props.controls}</div>
@@ -614,7 +442,7 @@ export function StocksDashboard(props: StocksDashboardProps) {
                 : 'Loading live quotes…'}
             </div>
           </div>
-        )}
+        ) : null}
 
         {quoteRows.length > 0 ? (
           <section
